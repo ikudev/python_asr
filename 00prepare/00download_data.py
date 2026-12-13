@@ -7,6 +7,8 @@
 #
 
 # ファイルをダウンロードするためのモジュールをインポート
+import ssl
+import urllib.request
 from urllib.request import urlretrieve
 
 # zipファイルを展開するためのモジュールをインポート
@@ -15,10 +17,26 @@ import zipfile
 # osモジュールをインポート
 import os
 
+
+def _configure_ssl_opener():
+    """Configure an HTTPS opener with a CA bundle when Python's default store is missing."""
+    if ssl.get_default_verify_paths().cafile is None:
+        try:
+            import certifi
+            cafile = certifi.where()
+        except ImportError:
+            cafile = '/etc/ssl/cert.pem' if os.path.exists('/etc/ssl/cert.pem') else None
+        if cafile:
+            ctx = ssl.create_default_context(cafile=cafile)
+            opener = urllib.request.build_opener(urllib.request.HTTPSHandler(context=ctx))
+            urllib.request.install_opener(opener)
+
+
 #
 # メイン関数
 #
 if __name__ == "__main__":
+    _configure_ssl_opener()
     
     # データの置き場を定義
     data_dir = '../data/original'
